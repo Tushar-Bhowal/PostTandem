@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Inter, JetBrains_Mono, Noto_Sans_Devanagari } from "next/font/google";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
@@ -22,8 +22,20 @@ const notoDevanagari = Noto_Sans_Devanagari({
 });
 
 export const metadata: Metadata = {
-  title: "PostTandem",
-  description: "Schedule YouTube and Instagram posts from one chat.",
+  title: "PostTandem — Focus on creating. We handle everything else.",
+  description:
+    "Topic research, sourced scripts, multi-platform publishing, and performance reviews in one chat—so you can stay focused on your craft.",
+  openGraph: {
+    title: "PostTandem",
+    description:
+      "Focus on creating. PostTandem handles research, scripts, publishing, and performance reviews in one chat.",
+    type: "website",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#100f0c",
+  colorScheme: "dark",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
