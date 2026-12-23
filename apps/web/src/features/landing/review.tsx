@@ -1,369 +1,138 @@
 "use client";
 
-import { Bookmark, MessageSquare } from "lucide-react";
-import { AnimatePresence, motion, useInView } from "motion/react";
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { motion } from "motion/react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { cn } from "@/lib/utils";
+import { AnimatedNumber } from "./animated-number";
+import { Bento, BentoTile } from "./bento";
+import { demoClip } from "./demo-clip";
 import { Frame } from "./frame";
-import { Reveal } from "./reveal";
 import { SectionHeading } from "./section-heading";
-import { useReducedMotionSafe } from "./use-reduced-motion";
+import { EASE_OUT } from "./motion-provider";
+import { useDemoSequence } from "./use-demo-sequence";
 
-const questions = [
-  {
-    n: "1",
-    title: "What happened?",
-    body: "Points directly to the native figure or retention curve, with its platform, post age, and reporting window.",
-  },
-  {
-    n: "2",
-    title: "What might explain it?",
-    body: "Inspects the matching line or visual beat in your script—always labelled clearly as a hypothesis.",
-  },
-  {
-    n: "3",
-    title: "What should I try next?",
-    body: "Proposes one concrete change, carries it into your next draft, and checks the outcome after the next release.",
-  },
+const moments = [
+  { time: 0, name: "Desk setup", line: "Introduce the desk and the recording setup." },
+  { time: 3, name: "Close-up", line: "Cut closer so the viewer can see the microphone and pop filter." },
+  { time: 8, name: "Wide shot", line: "Return to the full setup." },
+] as const;
+
+const samples = [
+  { time: 0, retention: 98 },
+  { time: 1, retention: 91 },
+  { time: 2, retention: 76 },
+  { time: 3, retention: 58 },
+  { time: 4, retention: 52 },
+  { time: 6, retention: 44 },
+  { time: 8, retention: 36 },
+  { time: 10, retention: 36 },
+  { time: 11, retention: 35 },
 ];
 
-interface BeatMoment {
-  id: "intro" | "drop" | "payoff";
-  time: string;
-  label: string;
-  x: number;
-  y: number;
-  retention: string;
-  tone: "neutral" | "warning" | "primary";
-  scriptLine: string;
-  takeaway: string;
-}
+const duration = demoClip.duration;
+const holds = [1250, 1750];
+const chart = { width: 420, left: 36, right: 400, top: 14, bottom: 136 };
+const toX = (time: number) => chart.left + (time / duration) * (chart.right - chart.left);
+const toY = (percent: number) => chart.bottom - (percent / 100) * (chart.bottom - chart.top);
+const timestamp = (time: number) => `0:${String(time).padStart(2, "0")}`;
 
-const moments: BeatMoment[] = [
-  {
-    id: "intro",
-    time: "0:00",
-    label: "0:00 · Setup",
-    x: 12,
-    y: 10,
-    retention: "98% watching",
-    tone: "neutral",
-    scriptLine: "“So this weekend I cleared out the spare corner to build a proper filming setup…”",
-    takeaway: "Hook holds initial scroll, but viewers haven't seen what the finished corner looks like yet.",
-  },
-  {
-    id: "drop",
-    time: "0:09",
-    label: "0:09 · Drop-off",
-    x: 88,
-    y: 40,
-    retention: "58% watching (−40%)",
-    tone: "warning",
-    scriptLine: "“…before I show the lights, let me explain why I picked this desk depth—” [Finished room first appears at 0:09]",
-    takeaway: "Hypothesis: setup ran 9 seconds before the visual reveal. Open the next Short with the 0:09 shot.",
-  },
-  {
-    id: "payoff",
-    time: "0:28",
-    label: "0:28 · Payoff",
-    x: 222,
-    y: 86,
-    retention: "36% watching (flat)",
-    tone: "primary",
-    scriptLine: "“Here is the before-and-after sound test on the exact same phone mic.”",
-    takeaway: "Viewers who stayed past 0:09 held steady through the audio comparison. Keep the A/B test ending.",
-  },
-];
-
-const curveLine =
-  "M0 10 C30 11 50 14 70 20 C82 24 88 46 100 54 C130 70 170 74 220 86 C250 92 275 96 300 100";
-
-function ScrubbableChart({
-  activeMoment,
-  reduce,
-}: {
-  activeMoment: BeatMoment;
-  reduce: boolean;
-}) {
-  const gradientId = useId();
-  const markerColor =
-    activeMoment.tone === "warning"
-      ? "var(--warning)"
-      : activeMoment.tone === "primary"
-        ? "var(--primary)"
-        : "var(--foreground)";
-
-  return (
-    <svg
-      viewBox="0 0 300 120"
-      role="img"
-      aria-label={`Sample YouTube retention curve highlighting ${activeMoment.time} (${activeMoment.retention})`}
-      className="h-auto w-full overflow-visible text-foreground"
-    >
-      <defs>
-        <linearGradient id={gradientId} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.26" />
-          <stop offset="100%" stopColor="var(--primary)" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      {[20, 60, 100].map((y) => (
-        <line key={y} x1="0" x2="300" y1={y} y2={y} stroke="currentColor" strokeOpacity="0.1" />
-      ))}
-      <path d={`${curveLine} L300 120 L0 120 Z`} fill={`url(#${gradientId})`} />
-      <motion.path
-        d={curveLine}
-        fill="none"
-        stroke="var(--primary)"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        initial={{ pathLength: reduce ? 1 : 0 }}
-        whileInView={{ pathLength: 1 }}
-        viewport={{ once: true, margin: "0px 0px -60px 0px" }}
-        transition={{ duration: reduce ? 0 : 1.2, ease: [0.22, 1, 0.36, 1] }}
-      />
-
-      {moments.map((m) => {
-        const isCurrent = m.id === activeMoment.id;
-        return (
-          <g key={m.id}>
-            <circle
-              cx={m.x}
-              cy={m.y}
-              r={isCurrent ? 5.5 : 3.5}
-              fill="var(--card)"
-              stroke={isCurrent ? markerColor : "var(--muted-foreground)"}
-              strokeWidth={isCurrent ? 2.5 : 1.5}
-            />
-          </g>
-        );
-      })}
-
-      <line
-        x1={activeMoment.x}
-        x2={activeMoment.x}
-        y1="0"
-        y2="120"
-        stroke={markerColor}
-        strokeDasharray="3 4"
-        strokeOpacity="0.85"
-      />
-      <text
-        x={Math.min(activeMoment.x + 7, 245)}
-        y="13"
-        fill={markerColor}
-        fontSize="10"
-        fontFamily="var(--font-mono)"
-        fontWeight="600"
-      >
-        {activeMoment.time}
-      </text>
-    </svg>
-  );
+function retentionAt(time: number) {
+  const end = samples.findIndex((point) => point.time >= time);
+  if (end <= 0) return samples[0].retention;
+  const [before, after] = [samples[end - 1], samples[end]];
+  return before.retention + ((time - before.time) / (after.time - before.time)) * (after.retention - before.retention);
 }
 
 export function Review() {
-  const ref = useRef<HTMLDivElement | null>(null);
-  const inView = useInView(ref, { amount: 0.25 });
-  const reduce = useReducedMotionSafe();
-  const [idx, setIdx] = useState(1);
-  const [hold, setHold] = useState(false);
-  const tabRefs = useRef<Record<BeatMoment["id"], HTMLButtonElement | null>>({
-    intro: null,
-    drop: null,
-    payoff: null,
-  });
+  const [manualTime, setManualTime] = useState<number | null>(null);
+  const { ref, inView, step, reduce, selectStep } = useDemoSequence(holds);
+  const video = useRef<HTMLVideoElement>(null);
+  const time = manualTime ?? moments[step].time;
+  const moment = time >= 8 ? moments[2] : time >= 3 ? moments[1] : moments[0];
+  const percent = retentionAt(time);
+  const points = samples.map((point) => `${toX(point.time)},${toY(point.retention)}`).join(" ");
 
   useEffect(() => {
-    if (reduce || !inView || hold) return;
-    const id = window.setInterval(() => {
-      setIdx((i) => (i + 1) % moments.length);
-    }, 3800);
-    return () => window.clearInterval(id);
-  }, [hold, inView, reduce]);
+    const clip = video.current;
+    if (!clip) return;
 
-  function handleKeyDown(e: KeyboardEvent<HTMLDivElement>) {
-    let next: number | null = null;
-    if (e.key === "ArrowRight") next = (idx + 1) % moments.length;
-    else if (e.key === "ArrowLeft") next = (idx - 1 + moments.length) % moments.length;
-    else if (e.key === "Home") next = 0;
-    else if (e.key === "End") next = moments.length - 1;
+    clip.pause();
+    clip.currentTime = Math.min(time, duration - 0.04);
+    if (reduce || !inView || manualTime !== null) return;
 
-    if (next !== null) {
-      e.preventDefault();
-      setIdx(next);
-      tabRefs.current[moments[next].id]?.focus();
-    }
+    void clip.play().catch(() => {});
+    const stop = window.setTimeout(() => clip.pause(), 850);
+    return () => {
+      window.clearTimeout(stop);
+      clip.pause();
+    };
+  }, [time, reduce, inView, manualTime]);
+
+  function seek(seconds: number) {
+    selectStep(step);
+    setManualTime(seconds);
   }
 
-  const current = moments[idx];
+  function scrubChart(event: PointerEvent<SVGSVGElement>) {
+    if (!event.isPrimary || (event.type === "pointermove" ? event.buttons !== 1 : event.button !== 0)) return;
+    const { left, width } = event.currentTarget.getBoundingClientRect();
+    if (width === 0) return;
+    const x = ((event.clientX - left) / width) * chart.width;
+    seek(Math.max(0, Math.min(duration, Math.round(((x - chart.left) / (chart.right - chart.left)) * duration))));
+  }
 
   return (
-    <section id="review" className="scroll-mt-16 border-b border-border">
-      <Frame className="py-20 sm:py-28">
-        <div ref={ref} className="grid items-center gap-14 lg:grid-cols-2 lg:gap-16">
-          <div>
-            <Reveal>
-              <SectionHeading
-                eyebrow="Close the loop"
-                title="Ask what happened. See the exact script line behind the curve."
-                description="Because your published cut, spoken script, and native platform reports live together, PostTandem inspects specific timestamps instead of handing out generic advice."
-              />
-            </Reveal>
-            <ol className="mt-10 space-y-6">
-              {questions.map((q, i) => (
-                <li key={q.n}>
-                  <Reveal delay={i * 0.08} className="flex gap-4">
-                    <span className="grid size-8 shrink-0 place-items-center rounded-md border border-primary/40 font-mono text-sm text-primary">
-                      {q.n}
-                    </span>
-                    <div>
-                      <h3 className="font-display text-lg font-semibold">{q.title}</h3>
-                      <p className="mt-1 text-[15px] leading-relaxed text-muted-foreground">
-                        {q.body}
-                      </p>
-                    </div>
-                  </Reveal>
-                </li>
-              ))}
-            </ol>
-          </div>
-
-          <Reveal delay={0.1}>
-            <div
-              onPointerEnter={() => setHold(true)}
-              onPointerLeave={() => setHold(false)}
-              onFocus={() => setHold(true)}
-              onBlur={(e) => {
-                if (!e.currentTarget.contains(e.relatedTarget)) setHold(false);
-              }}
-              className="relative rounded-md border border-border bg-dots p-3.5 sm:p-6"
-            >
-              <div className="rounded-md border border-white/10 bg-card p-4 shadow-stack sm:p-6">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <p className="flex items-center gap-2 font-mono text-xs text-muted-foreground">
-                    <MessageSquare className="size-3.5 shrink-0" aria-hidden="true" />
-                    review · launch-reel
-                  </p>
-                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-                    Illustrative · Click any timestamp
-                  </span>
-                </div>
-
-                <div
-                  role="tablist"
-                  aria-label="Script timestamps along retention curve"
-                  onKeyDown={handleKeyDown}
-                  className="mt-4 flex max-w-full overflow-x-auto rounded-md border border-border bg-background/80 p-1"
-                >
-                  {moments.map((m, mIdx) => {
-                    const selected = mIdx === idx;
-                    return (
-                      <button
-                        key={m.id}
-                        ref={(el) => {
-                          tabRefs.current[m.id] = el;
-                        }}
-                        type="button"
-                        role="tab"
-                        id={`review-tab-${m.id}`}
-                        aria-selected={selected}
-                        aria-controls="review-moment-panel"
-                        tabIndex={selected ? 0 : -1}
-                        onClick={() => setIdx(mIdx)}
-                        className={cn(
-                          "relative flex-1 cursor-pointer rounded-sm px-3 py-1.5 font-mono text-xs font-medium whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/60",
-                          selected ? "text-foreground" : "text-muted-foreground hover:text-foreground",
-                        )}
-                      >
-                        {selected ? (
-                          <motion.span
-                            layoutId="review-beat-pill"
-                            transition={
-                              reduce
-                                ? { duration: 0 }
-                                : { type: "spring", stiffness: 380, damping: 32 }
-                            }
-                            aria-hidden="true"
-                            className="absolute inset-0 rounded-sm border border-white/15 bg-card"
-                          />
-                        ) : null}
-                        <span className="relative z-10">{m.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="mt-5">
-                  <ScrubbableChart activeMoment={current} reduce={reduce} />
-                </div>
-
-                <div
-                  id="review-moment-panel"
-                  role="tabpanel"
-                  aria-labelledby={`review-tab-${current.id}`}
-                  className="mt-4 grid items-start"
-                >
-                  {moments.map((m) => (
-                    <div
-                      key={m.id}
-                      aria-hidden="true"
-                      className="pointer-events-none invisible col-start-1 row-start-1 space-y-2.5 rounded-md border border-border p-3.5 select-none"
-                    >
-                      <div className="flex items-center justify-between gap-2 text-xs">
-                        <span>Script at {m.time}</span>
-                        <span>{m.retention}</span>
-                      </div>
-                      <p className="text-xs leading-relaxed">{m.scriptLine}</p>
-                      <p className="text-xs leading-relaxed">{m.takeaway}</p>
-                    </div>
-                  ))}
-
-                  <AnimatePresence mode="wait" initial={false}>
-                    <motion.div
-                      key={current.id}
-                      initial={{ opacity: reduce ? 1 : 0, y: reduce ? 0 : 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: reduce ? 1 : 0, y: reduce ? 0 : -4 }}
-                      transition={reduce ? { duration: 0 } : { duration: 0.22 }}
-                      className="col-start-1 row-start-1 space-y-2.5 rounded-md border border-border bg-background/75 p-3.5"
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-xs">
-                        <span className="text-muted-foreground">Script at {current.time}</span>
-                        <span
-                          className={cn(
-                            current.tone === "warning"
-                              ? "text-warning"
-                              : current.tone === "primary"
-                                ? "text-primary"
-                                : "text-foreground",
-                          )}
-                        >
-                          {current.retention}
-                        </span>
-                      </div>
-                      <p className="text-xs leading-relaxed text-foreground sm:text-[13px]">
-                        {current.scriptLine}
-                      </p>
-                      <p className="text-xs leading-relaxed text-muted-foreground">
-                        {current.takeaway}
-                      </p>
-                    </motion.div>
-                  </AnimatePresence>
-                </div>
-
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
-                  <p className="text-xs text-muted-foreground">
-                    Instagram supplied total watch time only—no timestamp curve assumed.
-                  </p>
-                  <span className="inline-flex h-8 items-center gap-1.5 rounded-md bg-primary px-3 text-xs font-semibold text-primary-foreground">
-                    <Bookmark className="size-3.5" aria-hidden="true" />
-                    Saved to next draft
-                  </span>
-                </div>
-              </div>
+    <section id="review" className="border-b border-border">
+      <Frame className="py-16 sm:py-22">
+        <SectionHeading eyebrow="After you publish" title="See what held attention." description="Review your own Reels and Shorts with the metrics available for each post. Use the YouTube curve to connect a moment on screen to the way viewers responded." />
+        <Bento className="mt-8 sm:mt-10">
+          <BentoTile className="p-4 sm:col-span-6 sm:p-7 lg:col-span-8">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <div><p className="text-sm font-semibold">YouTube audience retention</p><p className="mt-1 text-xs text-muted-foreground">Desk mic setup · First 48 hours · Sample data</p></div>
+              <output htmlFor="review-time" aria-live="off" className="text-right font-mono text-primary">
+                <span className="mr-2 text-xs">{timestamp(time)}</span>
+                <span className="inline-block min-w-[4ch] text-2xl font-semibold"><AnimatedNumber value={percent} suffix="%" duration={0.32} /></span>
+              </output>
             </div>
-          </Reveal>
-        </div>
+            <svg viewBox={`0 0 ${chart.width} 162`} role="img" aria-label="Sample graph falls from 98 percent watching at the start to 58 percent at three seconds, and levels near 36 percent at eight seconds." className="mt-5 block w-full cursor-crosshair touch-pan-y text-muted-foreground" onPointerDown={scrubChart} onPointerMove={scrubChart}>
+              {[100, 50, 0].map((level) => (
+                <g key={level}>
+                  <text x="2" y={toY(level) + 4} fill="currentColor" fontSize="11">{level}%</text>
+                  <line x1={chart.left} x2={chart.right} y1={toY(level)} y2={toY(level)} stroke="currentColor" strokeOpacity=".2" />
+                </g>
+              ))}
+              <polygon points={`${chart.left},${chart.bottom} ${points} ${chart.right},${chart.bottom}`} fill="var(--primary)" fillOpacity=".075" />
+              <motion.polyline points={points} fill="none" stroke="var(--primary)" strokeWidth="2.2" strokeLinejoin="round" initial={reduce ? false : { pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true, amount: 0.5 }} transition={{ duration: reduce ? 0 : 1.1, ease: "easeOut" }} />
+              <motion.line initial={false} animate={{ x: toX(time) }} transition={{ duration: reduce || manualTime !== null ? 0 : 0.4, ease: EASE_OUT }} x1={0} x2={0} y1={chart.top} y2={chart.bottom} stroke="var(--foreground)" strokeOpacity=".7" strokeDasharray="3 4" />
+              <motion.circle initial={false} animate={{ x: toX(time), y: toY(percent) }} transition={{ duration: reduce || manualTime !== null ? 0 : 0.4, ease: EASE_OUT }} cx={0} cy={0} r="4.5" fill="var(--primary)" stroke="var(--card)" strokeWidth="1.5" />
+              {[0, 3, 8, 11].map((mark) => <text key={mark} x={toX(mark)} y="155" fill="currentColor" textAnchor="middle" fontSize="11">{timestamp(mark)}</text>)}
+            </svg>
+            <label htmlFor="review-time" className="mt-3 block text-xs font-medium text-muted-foreground">Scrub the timeline</label>
+            <input id="review-time" type="range" min={0} max={duration} step={1} value={time} aria-valuetext={`${time} seconds, ${Math.round(percent)} percent watching`} onChange={(event) => seek(event.currentTarget.valueAsNumber)} className="block h-9 w-full cursor-pointer accent-primary focus-visible:outline-2" />
+            <div role="group" aria-label="Jump to a script moment" className="flex flex-wrap gap-2">
+              {moments.map((item) => (
+                <button key={item.time} type="button" onClick={() => seek(item.time)} aria-pressed={moment.time === item.time} className={cn("min-h-9 rounded-md border px-2.5 text-xs font-medium focus-visible:outline-2", moment.time === item.time ? "border-primary/45 bg-primary/7 text-primary" : "border-input text-muted-foreground hover:text-foreground")}>{item.name}</button>
+              ))}
+            </div>
+          </BentoTile>
+          <BentoTile className="flex flex-col sm:col-span-3 lg:col-span-4">
+            <div ref={ref} className="relative min-h-40 flex-1 bg-background">
+              <video ref={video} src={demoClip.src} poster={demoClip.poster} aria-label="Desk microphone video synchronized with the sample retention chart" muted playsInline preload="metadata" className="absolute inset-0 size-full object-cover" />
+            </div>
+            <div className="min-h-22 border-t border-border p-4 sm:p-5">
+              <p className="font-mono text-xs text-primary">{timestamp(moment.time)} · {moment.name}</p>
+              <motion.p key={moment.time} initial={reduce ? false : { opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: reduce ? 0 : 0.24 }} className="mt-2 text-sm leading-relaxed">{moment.line}</motion.p>
+            </div>
+          </BentoTile>
+          <BentoTile className="bg-background p-4 sm:col-span-3 sm:p-5 lg:col-span-4">
+            <p className="text-xs font-semibold text-muted-foreground">Instagram Reel · Sample report</p>
+            <p className="mt-2 font-display text-4xl font-semibold tracking-tight"><AnimatedNumber value={1140} countFromZero duration={1.4} /></p>
+            <p className="mt-1 text-sm text-muted-foreground">Interactions in the first 48 hours</p>
+          </BentoTile>
+          <BentoTile className="flex items-center bg-primary/8 p-4 sm:col-span-6 sm:p-5 lg:col-span-8">
+            <div><p className="text-sm font-semibold text-primary">Try the close-up first</p><p className="mt-1 text-sm leading-relaxed text-muted-foreground">Retention fell 40 percentage points by 0:03 in this sample. Open on the microphone next time and compare the result.</p></div>
+          </BentoTile>
+        </Bento>
       </Frame>
     </section>
   );

@@ -1,99 +1,24 @@
 import { ArrowRight } from "lucide-react";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-import { Chip } from "./chip";
+import { Bento, BentoTile } from "./bento";
 import { Frame } from "./frame";
-import { Reveal } from "./reveal";
-
-const stages = [
-  {
-    step: "01",
-    title: "Personal pilot",
-    status: "In progress",
-    tone: "primary" as const,
-    body: "Proving one vertical video end-to-end across YouTube Shorts and Instagram Reels with real recovery.",
-  },
-  {
-    step: "02",
-    title: "Full launch loop",
-    status: "Next",
-    tone: "info" as const,
-    body: "Standard YouTube videos, Instagram feed posts, automatic metrics, and sourced topic research.",
-  },
-  {
-    step: "03",
-    title: "Public signup",
-    status: "After review",
-    tone: "neutral" as const,
-    body: "Opens once Google and Meta app verifications are complete and per-creator costs are measured.",
-  },
-];
+import { StudioFrame } from "./studio-frame";
 
 export function EarlyAccess() {
   return (
-    <section id="early-access" className="relative scroll-mt-16 overflow-hidden border-b border-border">
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[34rem] bg-[radial-gradient(60%_70%_at_50%_100%,oklch(0.89_0.18_110/0.09),transparent_70%)]"
-      />
-      <Frame className="relative py-20 sm:py-28">
-        <Reveal className="mx-auto max-w-3xl text-center">
-          <p className="font-mono text-xs font-medium uppercase tracking-[0.18em] text-primary">
-            Early access
-          </p>
-          <h2 className="mt-4 font-display text-4xl font-semibold leading-[1.05] tracking-tight text-balance sm:text-5xl lg:text-6xl">
-            Proven in practice <span className="text-primary">before public signup.</span>
-          </h2>
-          <p className="mx-auto mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground text-pretty">
-            PostTandem is running on a private pilot channel first so live publishing, playback
-            quality, and recovery are rock-solid before other creators trust their work to it.
-          </p>
-          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Button
-              asChild
-              size="lg"
-              className="h-11 w-full rounded-md px-5 text-sm font-semibold shadow-cta sm:w-auto"
-            >
-              <Link href="/login?tab=signup">
-                Preview Google sign-up
-                <ArrowRight className="size-4" aria-hidden="true" />
-              </Link>
-            </Button>
-            <Button
-              asChild
-              size="lg"
-              variant="outline"
-              className="h-11 w-full rounded-md px-5 text-sm font-semibold sm:w-auto"
-            >
-              <a href="#research">Explore research workflow</a>
-            </Button>
-          </div>
-        </Reveal>
-
-        <ol className="mt-14 grid gap-5 md:grid-cols-3">
-          {stages.map((stage, i) => (
-            <li key={stage.title}>
-              <Reveal delay={i * 0.08} className="h-full">
-                <div
-                  className={cn(
-                    "flex h-full flex-col rounded-md border p-6 sm:p-7",
-                    stage.tone === "primary"
-                      ? "border-primary/40 bg-card shadow-stack"
-                      : "border-border bg-card/60",
-                  )}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="font-mono text-xs text-primary">{stage.step}</span>
-                    <Chip tone={stage.tone}>{stage.status}</Chip>
-                  </div>
-                  <h3 className="mt-4 font-display text-lg font-semibold">{stage.title}</h3>
-                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{stage.body}</p>
-                </div>
-              </Reveal>
-            </li>
-          ))}
-        </ol>
+    <section id="early-access" aria-labelledby="pilot-title" className="border-b border-border">
+      <Frame className="py-16 sm:py-22">
+        <Bento>
+          <BentoTile className="flex flex-col justify-center bg-primary p-5 text-primary-foreground sm:col-span-4 sm:p-8 lg:col-span-8 lg:p-10">
+            <p className="text-sm font-semibold">Private pilot</p>
+            <h2 id="pilot-title" className="mt-3 font-display text-4xl leading-[1.03] font-semibold tracking-[-0.045em] text-balance sm:text-5xl">One video is where it starts.</h2>
+            <p className="mt-3 max-w-lg text-sm leading-relaxed sm:text-base">The pilot starts with Shorts and Reels. Public signup follows after the publishing flow has been exercised on real accounts.</p>
+            <Button asChild variant="outline" className="mt-6 h-11 w-fit gap-2 border-transparent bg-background px-4 font-semibold text-foreground dark:border-transparent dark:bg-background dark:hover:bg-card"><a href="#publish-demo">Explore the publishing demo <ArrowRight aria-hidden="true" /></a></Button>
+          </BentoTile>
+          <BentoTile className="min-h-38 sm:col-span-2 lg:col-span-4">
+            <StudioFrame frame="reveal" sizes="(min-width: 640px) 32vw, 90vw" className="absolute inset-0 [&_img]:object-[50%_62%]" decorative />
+          </BentoTile>
+        </Bento>
       </Frame>
     </section>
   );

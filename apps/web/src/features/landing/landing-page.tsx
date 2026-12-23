@@ -25,10 +25,10 @@ export function LandingPage() {
         <main id="main">
           <Hero />
           <Problem />
-          <ResearchStudio />
           <HowItWorks />
-          <Features />
+          <ResearchStudio />
           <Review />
+          <Features />
           <Platforms />
           <Faq />
           <EarlyAccess />

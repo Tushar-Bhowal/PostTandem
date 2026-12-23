@@ -32,7 +32,7 @@ export function NavMenu({ children }: { children: ReactNode }) {
       id="site-menu"
       popover="auto"
       onClick={handleClick}
-      className="nav-menu fixed inset-auto top-[4.25rem] right-4 m-0 w-[min(80dvw,18rem)] space-y-1 rounded-md border border-border bg-popover p-2 text-popover-foreground shadow-stack lg:static lg:flex lg:w-auto lg:space-y-0 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"
+      className="nav-menu fixed inset-auto top-[calc(4.25rem+env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] m-0 w-[min(80svw,18rem)] space-y-1 rounded-md border border-border bg-popover p-2 text-popover-foreground shadow-stack lg:static lg:flex lg:w-auto lg:space-y-0 lg:overflow-visible lg:rounded-none lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none"
     >
       {children}
     </ul>

@@ -1,191 +1,115 @@
 "use client";
 
-import { Clapperboard } from "lucide-react";
+import { Scissors } from "lucide-react";
 import { motion } from "motion/react";
-import type { ComponentType, ReactNode } from "react";
+import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
-import { InstagramIcon, YouTubeIcon } from "./brand-icons";
-import { Chip } from "./chip";
+import { Bento, BentoTile } from "./bento";
+import { Logomark } from "./brand-icons";
+import { demoClip } from "./demo-clip";
 import { Frame } from "./frame";
-import { Reveal } from "./reveal";
+import { EASE_OUT } from "./motion-provider";
+import { PlatformMark, publishingPlatforms } from "./platform-mark";
 import { SectionHeading } from "./section-heading";
-import { useReducedMotionSafe } from "./use-reduced-motion";
+import { useDemoSequence } from "./use-demo-sequence";
 
-function Mark({ children }: { children: ReactNode }) {
-  return <span className="font-display text-base font-bold leading-none">{children}</span>;
-}
-
-const platforms: {
-  name: string;
-  detail: string;
-  status: string;
-  tone: "primary" | "neutral";
-  icon: ComponentType<{ className?: string }> | null;
-  mark?: string;
-}[] = [
-  {
-    name: "YouTube",
-    detail: "Shorts first, then full-length videos & retention curves",
-    status: "Pilot",
-    tone: "primary",
-    icon: YouTubeIcon,
-  },
-  {
-    name: "Instagram",
-    detail: "Reels first, then feed posts & media insights",
-    status: "Pilot",
-    tone: "primary",
-    icon: InstagramIcon,
-  },
-  {
-    name: "Facebook Reels",
-    detail: "Separate Page cut, schedule, and Page insights",
-    status: "Roadmap",
-    tone: "neutral",
-    icon: null,
-    mark: "f",
-  },
-  {
-    name: "LinkedIn",
-    detail: "Standalone text-led posts drafted from your script",
-    status: "Roadmap",
-    tone: "neutral",
-    icon: null,
-    mark: "in",
-  },
-  {
-    name: "X",
-    detail: "Tight posts & eligible clips with length checks",
-    status: "Roadmap",
-    tone: "neutral",
-    icon: null,
-    mark: "X",
-  },
-];
+const trimHolds = [1350];
 
 export function Platforms() {
-  const reduce = useReducedMotionSafe();
+  const { ref, inView, step, reduce, selectStep } = useDemoSequence(trimHolds);
+  const trimmed = step === 1;
+  const video = useRef<HTMLVideoElement>(null);
+
+  useEffect(() => {
+    const clip = video.current;
+    if (!clip) return;
+
+    clip.pause();
+    clip.currentTime = trimmed ? 3 : 0;
+    if (reduce || !inView) return;
+
+    void clip.play().catch(() => {});
+    const stop = window.setTimeout(() => clip.pause(), 925);
+    return () => {
+      window.clearTimeout(stop);
+      clip.pause();
+    };
+  }, [trimmed, reduce, inView]);
 
   return (
-    <section id="platforms" className="scroll-mt-16 border-b border-border">
-      <Frame className="py-20 sm:py-28">
-        <Reveal>
-          <SectionHeading
-            eyebrow="Channels & studio"
-            title="One creative core. Native everywhere it goes."
-            description="Prove every release and metric on YouTube and Instagram first—then carry the exact same idea into text-led channels and per-destination timeline trims without exporting twice."
-          />
-        </Reveal>
-
-        <ul className="mt-14 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {platforms.map(({ name, detail, status, tone, icon: Icon, mark }, i) => (
-            <li key={name}>
-              <Reveal delay={(i % 3) * 0.06} className="h-full">
-                <div
-                  className={cn(
-                    "flex h-full items-start gap-4 rounded-md border p-5",
-                    tone === "primary" ? "border-primary/35 bg-card" : "border-border bg-card/45",
-                  )}
-                >
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      "grid size-11 shrink-0 place-items-center rounded-md border",
-                      tone === "primary"
-                        ? "border-primary/30 bg-background text-primary"
-                        : "border-border bg-secondary/70 text-muted-foreground",
-                    )}
-                  >
-                    {Icon ? <Icon className="size-5" /> : <Mark>{mark}</Mark>}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-display text-lg font-semibold leading-tight">
-                        {name}
-                      </span>
-                      <Chip tone={tone}>{status}</Chip>
-                    </span>
-                    <span className="mt-1.5 block text-sm leading-relaxed text-muted-foreground">
-                      {detail}
-                    </span>
-                  </span>
-                </div>
-              </Reveal>
-            </li>
-          ))}
-
-          <li>
-            <Reveal delay={0.12} className="h-full">
-              <div className="flex h-full items-start gap-4 rounded-md border border-border bg-card/45 p-5">
-                <span
-                  aria-hidden="true"
-                  className="grid size-11 shrink-0 place-items-center rounded-md border border-border bg-secondary/70 text-primary"
-                >
-                  <Clapperboard className="size-5" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="font-display text-lg font-semibold leading-tight">
-                      Built-in editor
-                    </span>
-                    <Chip tone="neutral">Roadmap</Chip>
-                  </span>
-                  <span className="mt-1.5 block text-sm leading-relaxed text-muted-foreground">
-                    Trim per destination from one source—chat and timeline controls edit the same
-                    revision.
-                  </span>
-                </span>
+    <section id="platforms" className="border-b border-border">
+      <Frame className="py-16 sm:py-22">
+        <SectionHeading eyebrow="Channels & editor" title="One project for the channels you publish to." />
+        <Bento className="mt-8 sm:mt-10">
+          <BentoTile className="bg-background bg-dots px-4 py-5 sm:col-span-6 sm:p-6 lg:col-span-12">
+            <div className="mx-auto flex max-w-5xl flex-col items-center sm:flex-row">
+              <div className="flex shrink-0 items-center gap-2.5 rounded-md border border-primary/40 bg-card px-3 py-2 text-sm font-semibold">
+                <Logomark className="size-6" /> One upload
               </div>
-            </Reveal>
-          </li>
-        </ul>
-
-        <Reveal delay={0.1}>
-          <div className="mt-6 rounded-md border border-border bg-card/70 p-5 sm:p-7">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="font-mono text-[11px] uppercase tracking-[0.16em] text-primary">
-                  Upcoming studio milestone
-                </p>
-                <h3 className="mt-1 font-display text-lg font-semibold sm:text-xl">
-                  &ldquo;Start the Reel at 0:09. Keep the full intro on YouTube.&rdquo;
-                </h3>
+              <div aria-hidden="true" className="relative h-5 w-0.5 shrink-0 bg-input sm:h-0.5 sm:w-8 sm:shrink lg:w-14">
+                <motion.span initial={reduce ? false : { opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} transition={{ duration: reduce ? 0 : 0.5, ease: EASE_OUT }} className="absolute inset-0 bg-primary" />
               </div>
-              <span className="font-mono text-[11px] text-muted-foreground">
-                1 source file · 2 rendered cuts
-              </span>
+              <ul aria-label="Publishing roadmap destinations" className="flex min-w-0 flex-wrap justify-center gap-2 sm:justify-start lg:gap-3">
+                {publishingPlatforms.map(({ id, name }, index) => (
+                  <motion.li key={id} initial={reduce ? false : { opacity: 0.6, y: 4 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.65 }} transition={{ duration: reduce ? 0 : 0.32, delay: reduce ? 0 : 0.1 + index * 0.07, ease: EASE_OUT }} className="flex items-center gap-2 rounded-md border border-input bg-card px-2.5 py-2 text-sm">
+                    <PlatformMark platform={id} className="size-5" />{name}
+                  </motion.li>
+                ))}
+              </ul>
             </div>
-
-            <div aria-hidden="true" className="mt-5 space-y-2.5 rounded-md border border-border bg-background/70 p-4 font-mono text-xs">
-              <div className="flex justify-between text-[10px] text-muted-foreground">
-                <span>0:00</span>
-                <span className="text-primary">0:09 reveal</span>
-                <span>0:24</span>
-                <span>0:38</span>
-              </div>
-              <div className="grid items-center gap-2 sm:grid-cols-[8.5rem_1fr]">
-                <span className="text-muted-foreground">YouTube Short</span>
-                <div className="h-6 truncate rounded-sm border border-white/20 bg-card px-2.5 leading-6 text-foreground">
-                  0:00 — Full introduction + reveal — 0:38
-                </div>
-              </div>
-              <div className="grid items-center gap-2 sm:grid-cols-[8.5rem_1fr]">
-                <span className="text-primary">Instagram Reel</span>
-                <div className="relative h-6 rounded-sm bg-secondary/50">
-                  <motion.div
-                    initial={{ left: reduce ? "24%" : "0%" }}
-                    whileInView={{ left: "24%" }}
-                    viewport={{ once: true, margin: "0px 0px -40px 0px" }}
-                    transition={{ duration: reduce ? 0 : 0.9, delay: reduce ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
-                    className="absolute inset-y-0 right-0 truncate rounded-sm border border-primary/50 bg-card px-2.5 leading-6 text-foreground"
-                  >
-                    0:09 — Opens on reveal — 0:38
-                  </motion.div>
-                </div>
-              </div>
-            </div>
+          </BentoTile>
+          <div className="grid min-w-0 gap-3.5 sm:col-span-6 sm:grid-cols-2 lg:col-span-4 lg:grid-cols-1 lg:grid-rows-2">
+            <BentoTile className="p-5 sm:p-6">
+              <p className="text-sm font-semibold text-primary">Private pilot scope</p>
+              <ul className="mt-4 space-y-4 text-sm">
+                {publishingPlatforms.filter(({ stage }) => stage === "pilot").map(({ id, name, detail }) => (
+                  <li className="flex items-center gap-3" key={id}>
+                    <PlatformMark platform={id} />
+                    <div><p className="font-semibold">{name}</p><p className="mt-0.5 text-xs text-muted-foreground">{detail}</p></div>
+                  </li>
+                ))}
+              </ul>
+            </BentoTile>
+            <BentoTile className="bg-background p-5 sm:p-6">
+              <p className="text-sm font-semibold text-muted-foreground">Planned channels</p>
+              <ul className="mt-4 space-y-4 text-sm">
+                {publishingPlatforms.filter(({ stage }) => stage === "planned").map(({ id, name, detail }) => (
+                  <li className="flex items-center gap-3" key={id}>
+                    <PlatformMark platform={id} />
+                    <div><p className="font-semibold">{name}</p><p className="mt-0.5 text-xs text-muted-foreground">{detail}</p></div>
+                  </li>
+                ))}
+              </ul>
+            </BentoTile>
           </div>
-        </Reveal>
+
+          <BentoTile className="bg-card sm:col-span-6 lg:col-span-8">
+            <div className="p-5 sm:p-6">
+              <p className="flex flex-wrap items-center gap-2 text-xs font-medium text-primary"><Scissors className="size-4" aria-hidden="true" /> Editor · Roadmap preview</p>
+              <h3 className="mt-3 font-display text-2xl font-semibold tracking-tight sm:text-3xl">Cut a Reel here and send it from the same project.</h3>
+              <p className="mt-1.5 max-w-xl text-sm leading-relaxed text-muted-foreground">Start the Reel on the close-up. The YouTube cut still opens on the full desk.</p>
+              <div ref={ref} className="mt-5 overflow-hidden rounded-md border border-input bg-background">
+                <video ref={video} src={demoClip.src} poster={demoClip.poster} aria-label="Desk mic Reel trim preview" className="h-44 w-full object-cover sm:h-54" muted playsInline preload="metadata" />
+              </div>
+              <dl className="mt-4 space-y-3 text-xs">
+                <div className="grid items-center gap-1.5 sm:grid-cols-[7.5rem_1fr]">
+                  <dt className="text-muted-foreground">YouTube Short</dt>
+                  <dd className="flex justify-between rounded-md border border-input bg-secondary/70 px-2.5 py-1.5 tabular-nums"><span>0:00</span><span>0:11</span></dd>
+                </div>
+                <div className="grid items-center gap-1.5 sm:grid-cols-[7.5rem_1fr]">
+                  <dt className="text-primary">Instagram Reel</dt>
+                  <dd aria-live="polite" className="relative min-w-0">
+                    <span className="absolute inset-x-0 top-1/2 h-px bg-input" aria-hidden="true" />
+                    <span aria-hidden="true" className={cn("absolute inset-0 origin-right rounded-md border border-primary/45 bg-card motion-safe:transition-transform motion-safe:duration-[400ms] motion-safe:ease-(--ease-out)", trimmed && "scale-x-[0.7273]")} />
+                    <span className={cn("relative flex w-auto justify-between px-2.5 py-1.5 tabular-nums", trimmed && "ml-[27.27%]")}><span>{trimmed ? "0:03" : "0:00"}</span><span>0:11</span></span>
+                  </dd>
+                </div>
+              </dl>
+              <button type="button" aria-pressed={trimmed} onClick={() => selectStep(trimmed ? 0 : 1)} className="mt-4 min-h-10 rounded-md border border-input px-3 text-sm font-medium hover:border-primary focus-visible:outline-2">Trim Reel to the 0:03 close-up</button>
+              <p className="mt-3 text-xs leading-relaxed text-muted-foreground">Trimming is the first editor milestone. Reframing, timed captions, and covers are planned to follow.</p>
+            </div>
+          </BentoTile>
+        </Bento>
       </Frame>
     </section>
   );

@@ -12,8 +12,8 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <div className="flex min-h-dvh flex-col bg-background">
-      <header className="border-b border-border bg-background/80 backdrop-blur-xl">
+    <div className="flex min-h-svh flex-col bg-background">
+      <header className="border-b border-border bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
         <div className="mx-auto flex h-16 w-full max-w-[94rem] items-center justify-between gap-4 px-5 sm:px-11 lg:px-16">
           <Link
             href="/"
@@ -99,7 +99,7 @@ export default function NotFound() {
       </main>
 
       <footer className="border-t border-border">
-        <Frame className="py-6">
+        <Frame className="pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           <p className="text-xs text-muted-foreground">© 2026 PostTandem.</p>
         </Frame>
       </footer>

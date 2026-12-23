@@ -14,7 +14,7 @@ const sectionLinks = [
 export function Footer() {
   return (
     <footer>
-      <Frame className="py-12">
+      <Frame className="pt-12 pb-[max(3rem,env(safe-area-inset-bottom))]">
         <div className="flex flex-col gap-10 sm:flex-row sm:items-start sm:justify-between">
           <div className="max-w-sm">
             <p className="flex items-center gap-2.5 font-display text-lg font-semibold tracking-tight">
@@ -24,8 +24,7 @@ export function Footer() {
               </span>
             </p>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              Focus on creating. PostTandem handles topic research, sourced scripts, publishing, and
-              performance reviews in one chat.
+              From choosing a topic to publishing across channels and reviewing each post, keep the work in one conversation.
             </p>
           </div>
           <nav aria-label="Footer">
@@ -34,7 +33,7 @@ export function Footer() {
                 <li key={link.href}>
                   <a
                     href={link.href}
-                    className="rounded text-muted-foreground transition-colors hover:text-foreground"
+                    className="rounded-md text-muted-foreground transition-colors hover:text-foreground"
                   >
                     {link.label}
                   </a>
@@ -43,24 +42,24 @@ export function Footer() {
               <li>
                 <Link
                   href="/login"
-                  className="rounded text-muted-foreground transition-colors hover:text-foreground"
+                  className="rounded-md text-muted-foreground transition-colors hover:text-foreground"
                 >
                   Log in
                 </Link>
               </li>
               <li>
                 <Link
-                  href="/login?tab=signup"
-                  className="rounded text-primary transition-colors hover:underline"
+                  href="#early-access"
+                  className="rounded-md text-primary transition-colors hover:underline"
                 >
-                  Sign up
+                  Pilot details
                 </Link>
               </li>
             </ul>
           </nav>
         </div>
         <p className="mt-12 border-t border-border pt-6 text-xs text-muted-foreground">
-          © 2026 PostTandem. Interface previews are illustrations with sample data.
+          © 2026 PostTandem. Demos use stock footage, illustrated frames, and sample data.
         </p>
       </Frame>
     </footer>

@@ -5,16 +5,16 @@ import { Logomark } from "./brand-icons";
 import { NavMenu } from "./nav-menu";
 
 const links = [
+  { href: "#how-it-works", label: "Workflow" },
   { href: "#research", label: "Research" },
-  { href: "#how-it-works", label: "How it works" },
-  { href: "#features", label: "Features" },
+  { href: "#review", label: "Results" },
   { href: "#platforms", label: "Channels" },
   { href: "#faq", label: "FAQ" },
 ];
 
 export function Nav() {
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-background/80 backdrop-blur-xl">
+    <header className="sticky top-0 z-50 border-b border-border bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
       <div className="mx-auto flex h-16 w-full max-w-[94rem] items-center justify-between gap-3 px-4 sm:px-11 lg:px-16">
         <a
           href="#top"
@@ -31,7 +31,7 @@ export function Nav() {
             type="button"
             popoverTarget="site-menu"
             aria-controls="site-menu"
-            className="grid size-9 shrink-0 place-items-center rounded-md border border-border bg-card text-foreground transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 lg:hidden"
+            className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-md border border-border bg-card text-foreground transition-[transform,background-color,color] duration-150 ease-(--ease-out) hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100 lg:hidden"
           >
             <Menu className="size-4" aria-hidden="true" />
             <span className="sr-only">Menu</span>
@@ -66,7 +66,7 @@ export function Nav() {
             asChild
             className="h-9 shrink-0 rounded-md px-3 text-xs font-semibold shadow-cta sm:px-4 sm:text-sm"
           >
-            <a href="#early-access">Early access</a>
+            <a href="#early-access">Pilot details</a>
           </Button>
         </nav>
       </div>

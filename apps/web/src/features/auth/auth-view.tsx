@@ -7,7 +7,8 @@ import { useRef, useState, type KeyboardEvent } from "react";
 import { InstagramIcon, Logomark, YouTubeIcon } from "@/features/landing/brand-icons";
 import { Chip } from "@/features/landing/chip";
 import { Frame } from "@/features/landing/frame";
-import { MotionProvider } from "@/features/landing/motion-provider";
+import { EASE_OUT, MotionProvider, TAB_SPRING } from "@/features/landing/motion-provider";
+import { useReducedMotionSafe } from "@/features/landing/use-reduced-motion";
 import { cn } from "@/lib/utils";
 import { GoogleIcon } from "./google-icon";
 
@@ -43,9 +44,9 @@ function AuthStage() {
 
       <div className="relative my-10 flex flex-col gap-5">
         <motion.div
-          initial={{ opacity: 0, y: 20, rotate: -3.5 }}
+          initial={{ opacity: 0, y: 14, rotate: -2.5 }}
           animate={{ opacity: 1, y: 0, rotate: -1.5 }}
-          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.45, ease: EASE_OUT }}
           className="rounded-md border border-white/10 bg-card p-5 shadow-stack"
         >
           <div className="flex items-center justify-between gap-2">
@@ -89,9 +90,9 @@ function AuthStage() {
         </motion.div>
 
         <motion.div
-          initial={{ opacity: 0, y: 24, rotate: 3.5 }}
+          initial={{ opacity: 0, y: 16, rotate: 2.5 }}
           animate={{ opacity: 1, y: 0, rotate: 1.5 }}
-          transition={{ duration: 0.7, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: 0.48, delay: 0.08, ease: EASE_OUT }}
           className="ml-auto w-[92%] rounded-md border border-border bg-card p-5 shadow-stack"
         >
           <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-primary">
@@ -122,6 +123,8 @@ export function AuthView({ initialTab }: { initialTab: AuthTab }) {
   const [activeTab, setActiveTab] = useState<AuthTab>(initialTab);
   const [prevInitialTab, setPrevInitialTab] = useState<AuthTab>(initialTab);
   const [oauthNotice, setOauthNotice] = useState<AuthTab | null>(null);
+  const [viaKeyboard, setViaKeyboard] = useState(false);
+  const reduce = useReducedMotionSafe();
   const tabRefs = useRef<Record<AuthTab, HTMLButtonElement | null>>({
     login: null,
     signup: null,
@@ -133,7 +136,8 @@ export function AuthView({ initialTab }: { initialTab: AuthTab }) {
     setOauthNotice(null);
   }
 
-  function selectTab(next: AuthTab) {
+  function selectTab(next: AuthTab, fromKeyboard = false) {
+    setViaKeyboard(fromKeyboard);
     setActiveTab(next);
     setOauthNotice(null);
     window.history.replaceState(null, "", next === "signup" ? "/login?tab=signup" : "/login");
@@ -151,15 +155,15 @@ export function AuthView({ initialTab }: { initialTab: AuthTab }) {
     if (nextIdx !== null) {
       e.preventDefault();
       const nextTab = tabs[nextIdx].id;
-      selectTab(nextTab);
+      selectTab(nextTab, true);
       tabRefs.current[nextTab]?.focus();
     }
   }
 
   return (
     <MotionProvider>
-      <div className="flex min-h-dvh flex-col bg-background">
-        <header className="border-b border-border bg-background/80 backdrop-blur-xl">
+      <div className="flex min-h-svh flex-col bg-background">
+        <header className="border-b border-border bg-background/80 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
           <div className="mx-auto flex h-16 w-full max-w-[94rem] items-center justify-between gap-4 px-5 sm:px-11 lg:px-16">
             <Link
               href="/"
@@ -205,7 +209,7 @@ export function AuthView({ initialTab }: { initialTab: AuthTab }) {
                           aria-selected={selected}
                           aria-controls={`panel-${tab.id}`}
                           tabIndex={selected ? 0 : -1}
-                          onClick={() => selectTab(tab.id)}
+                          onClick={() => selectTab(tab.id, false)}
                           className={cn(
                             "relative cursor-pointer rounded-md px-4 py-2.5 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                             selected
@@ -216,7 +220,7 @@ export function AuthView({ initialTab }: { initialTab: AuthTab }) {
                           {selected ? (
                             <motion.span
                               layoutId="auth-tab-indicator"
-                              transition={{ type: "spring", stiffness: 360, damping: 32 }}
+                              transition={reduce || viaKeyboard ? { duration: 0 } : TAB_SPRING}
                               aria-hidden="true"
                               className="absolute inset-0 rounded-md border border-white/15 bg-card shadow-xs"
                             />
@@ -249,7 +253,7 @@ export function AuthView({ initialTab }: { initialTab: AuthTab }) {
                         <button
                           type="button"
                           onClick={() => setOauthNotice("login")}
-                          className="mt-8 flex h-11 w-full cursor-pointer items-center justify-center gap-3 rounded-md bg-foreground px-4 text-sm font-semibold text-background shadow-sm transition-colors hover:bg-foreground/90 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/60 active:translate-y-px"
+                          className="mt-8 flex h-11 w-full cursor-pointer items-center justify-center gap-3 rounded-md bg-foreground px-4 text-sm font-semibold text-background shadow-sm transition-[transform,background-color] duration-150 ease-(--ease-out) hover:bg-foreground/90 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/60 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
                         >
                           <GoogleIcon className="size-4 shrink-0" />
                           Continue with Google
@@ -283,7 +287,7 @@ export function AuthView({ initialTab }: { initialTab: AuthTab }) {
                         <button
                           type="button"
                           onClick={() => setOauthNotice("signup")}
-                          className="mt-8 flex h-11 w-full cursor-pointer items-center justify-center gap-3 rounded-md bg-foreground px-4 text-sm font-semibold text-background shadow-sm transition-colors hover:bg-foreground/90 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/60 active:translate-y-px"
+                          className="mt-8 flex h-11 w-full cursor-pointer items-center justify-center gap-3 rounded-md bg-foreground px-4 text-sm font-semibold text-background shadow-sm transition-[transform,background-color] duration-150 ease-(--ease-out) hover:bg-foreground/90 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/60 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
                         >
                           <GoogleIcon className="size-4 shrink-0" />
                           Sign up with Google

@@ -51,6 +51,10 @@
   --sidebar-accent-foreground: oklch(0.97 0.004 95);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.7 0.14 110);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 @theme inline {
@@ -108,10 +112,32 @@
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
 @keyframes rise {
   from {
     opacity: 0;
-    translate: 0 1.1rem;
+    translate: 0 0.75rem;
+  }
+
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes rise-sm {
+  from {
+    opacity: 0;
+    translate: 0 0.45rem;
   }
 
   to {
@@ -132,10 +158,32 @@
   }
 }
 
+@utility animate-fade {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: fade-in 0.34s var(--ease-out) both;
+    animation-delay: var(--delay, 0ms);
+  }
+}
+
 @utility animate-rise {
   @media (prefers-reduced-motion: no-preference) {
-    animation: rise 0.8s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: rise 0.46s var(--ease-out) both;
     animation-delay: var(--delay, 0ms);
+  }
+}
+
+@utility animate-rise-sm {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: rise-sm 0.38s var(--ease-out) both;
+    animation-delay: var(--delay, 0ms);
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
   }
 }
 
@@ -194,6 +242,24 @@
   html {
     @apply font-sans;
     scroll-padding-top: 5rem;
+    scrollbar-gutter: stable;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button,
+  a,
+  summary,
+  [role="button"],
+  [role="tab"] {
+    touch-action: manipulation;
+  }
+
+  button,
+  summary,
+  [role="button"],
+  [role="tab"] {
+    -webkit-user-select: none;
+    user-select: none;
   }
 
   @media (prefers-reduced-motion: no-preference) {
@@ -217,25 +283,27 @@
   @media (prefers-reduced-motion: no-preference) {
     .faq details::details-content {
       transition:
-        block-size 0.3s ease-in-out,
-        content-visibility 0.3s,
-        display 0.3s;
+        block-size 0.24s var(--ease-out),
+        content-visibility 0.24s,
+        display 0.24s;
       transition-behavior: allow-discrete;
     }
   }
 
   @media (width < 64rem) {
     .nav-menu {
+      transform-origin: top right;
       opacity: 0;
       transition:
-        opacity 0.18s ease-out,
-        display 0.18s,
-        overlay 0.18s;
+        opacity 0.13s var(--ease-out),
+        display 0.13s,
+        overlay 0.13s;
       transition-behavior: allow-discrete;
     }
 
     .nav-menu:popover-open {
       opacity: 1;
+      transition-duration: 0.18s;
 
       @starting-style {
         opacity: 0;
@@ -244,15 +312,18 @@
 
     @media (prefers-reduced-motion: no-preference) {
       .nav-menu {
-        translate: 0 -0.5rem;
-        transition-property: opacity, translate, display, overlay;
+        scale: 0.96;
+        translate: 0 -0.25rem;
+        transition-property: opacity, scale, translate, display, overlay;
       }
 
       .nav-menu:popover-open {
+        scale: 1;
         translate: 0 0;
 
         @starting-style {
-          translate: 0 -0.5rem;
+          scale: 0.96;
+          translate: 0 -0.25rem;
         }
       }
     }
